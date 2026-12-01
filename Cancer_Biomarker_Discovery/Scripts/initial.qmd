@@ -1,0 +1,15 @@
+---
+title: "Cancer Biomarker Discovery Practice"
+author: "Tarsizious Chikaonda"
+format: html
+---
+#installing bioconductor and CRAN
+```{r}
+install.packages(c("BiocManager", "tidyverse", "pROC", "pheatmap", "ggrepel"))
+BiocManager::install(c("DESeq2", "GEOquery", "clusterProfiler", "org.Hs.eg.db", "EnhancedVolcano"))
+```
+#loading and aligning counts + metadata
+```{r}
+metadata$condition <- factor(metadata$condition, levels = c("Normal", "Tumor"))
+```
+

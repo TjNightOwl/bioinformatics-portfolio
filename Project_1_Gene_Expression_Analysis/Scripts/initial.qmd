@@ -18,6 +18,7 @@ BiocManager::install("GEOquery")
 #DOWNLOADING THE DATASET
 ```{r}
 library(GEOquery)
+options(timeout = 1000)   # increase timeout to 1000 seconds
 gse <- getGEO("GSE68849", GSEMatrix = TRUE)
 data <- gse[[1]]
 
