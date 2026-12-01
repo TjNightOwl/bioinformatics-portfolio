@@ -5,11 +5,77 @@ format: html
 ---
 #installing bioconductor and CRAN
 ```{r}
-install.packages(c("BiocManager", "tidyverse", "pROC", "pheatmap", "ggrepel"))
-BiocManager::install(c("DESeq2", "GEOquery", "clusterProfiler", "org.Hs.eg.db", "EnhancedVolcano"))
+# 1. Install CRAN packages
+cran_pkgs <- c("tidyverse", "pROC", "pheatmap", "caret")
+missing_cran <- cran_pkgs[!cran_pkgs %in% installed.packages()[, "Package"]]
+if (length(missing_cran) > 0) {
+  install.packages(missing_cran)
+}
+
+# 2. Install Bioconductor packages
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+  install.packages("BiocManager")
+}
+bioc_pkgs <- c("TCGAbiolinks", "SummarizedExperiment", "DESeq2",
+               "clusterProfiler", "org.Hs.eg.db", "EnhancedVolcano")
+missing_bioc <- bioc_pkgs[!bioc_pkgs %in% installed.packages()[, "Package"]]
+if (length(missing_bioc) > 0) {
+  BiocManager::install(missing_bioc, ask = FALSE, update = FALSE)
+}
 ```
-#loading and aligning counts + metadata
+
 ```{r}
-metadata$condition <- factor(metadata$condition, levels = c("Normal", "Tumor"))
+library(TCGAbiolinks)
+# If that errors, check installed status and dependencies:
+"TCGAbiolinks" %in% installed.packages()[, "Package"]
+BiocManager::valid()
+```
+
+#automatic data download
+```{r}
+library(tidyverse)
+library(TCGAbiolinks)
+library(SummarizedExperiment)
+library(DESeq2)
+library(pROC)
+library(pheatmap)
+library(caret)
+library(clusterProfiler)
+library(org.Hs.eg.db)
+library(EnhancedVolcano)
+
+set.seed(42)
+
+# Query, download, and prepare TCGA-DLBC RNA-seq counts
+query <- GDCquery(
+  project = "TCGA-DLBC",
+  data.category = "Transcriptome Profiling",
+  data.type = "Gene Expression Quantification",
+  workflow.type = "STAR - Counts"
+)
+GDCdownload(query)
+se <- GDCprepare(query)
+
+# Extract raw unstranded counts & make gene symbols unique
+counts_raw <- assay(se, "unstranded")
+rownames(counts_raw) <- make.unique(as.character(rowData(se)$gene_name))
+
+# Extract sample metadata & drop nested list columns for clean export
+meta_raw <- as.data.frame(colData(se))
+meta_flat <- meta_raw[, !sapply(meta_raw, is.list), drop = FALSE]
+
+# Save flat files locally for reproducibility
+write.table(
+  cbind(gene_id = rownames(counts_raw), counts_raw),
+  file = "counts_matrix.tsv",
+  sep = "\t",
+  row.names = FALSE,
+  quote = FALSE
+)
+write.csv(
+  cbind(sample_id = rownames(meta_flat), meta_flat),
+  file = "sample_metadata.csv",
+  row.names = FALSE
+)
 ```
 
